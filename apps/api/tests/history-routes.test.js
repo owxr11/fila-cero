@@ -142,6 +142,22 @@ describe('permisos del historial', () => {
             { counterId: 'm1', counterName: 'Módulo 1', attended: 1, cancelled: 1, averageAttentionMinutes: 6 }
         ])
     })
+
+    it('GET /history/summary muestra módulos activos sin tickets y oculta los inactivos', async () => {
+        counterRepository.findAll.mockResolvedValue([
+            { id: 'm1', name: 'Módulo 1', serviceIds: ['s1'], active: true },
+            { id: 'm2', name: 'Módulo 2', serviceIds: ['s1'], active: true },
+            { id: 'x1', name: 'Concurrencia 1', serviceIds: ['sx'], active: false }
+        ])
+        historyRepository.findTickets.mockResolvedValue([])
+
+        const response = await request(app)
+            .get('/api/v1/history/summary?date=2026-11-25')
+            .set('Authorization', bearer('ADMIN'))
+
+        expect(response.status).toBe(200)
+        expect(response.body.data.counters.map((counter) => counter.counterName)).toEqual(['Módulo 1', 'Módulo 2'])
+    })
 })
 
 describe('establecimiento', () => {

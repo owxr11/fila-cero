@@ -13,7 +13,8 @@ async function loadCatalogNames() {
 
     return {
         serviceNames: Object.fromEntries(services.map((service) => [service.id, service.name])),
-        counterNames: Object.fromEntries(counters.map((counter) => [counter.id, counter.name]))
+        counterNames: Object.fromEntries(counters.map((counter) => [counter.id, counter.name])),
+        activeCounterIds: counters.filter((counter) => counter.active).map((counter) => counter.id)
     }
 }
 
@@ -43,12 +44,12 @@ export async function listHistory(rawFilters = {}) {
 
 export async function getSummary(rawFilters = {}) {
     const filters = withDefaultDate(rawFilters)
-    const [tickets, { counterNames }] = await Promise.all([
+    const [tickets, { counterNames, activeCounterIds }] = await Promise.all([
         repository.findTickets(filters),
         loadCatalogNames()
     ])
 
-    const counterIds = filters.counterId ? [filters.counterId] : Object.keys(counterNames)
+    const counterIds = filters.counterId ? [filters.counterId] : activeCounterIds
 
     return {
         filters,
