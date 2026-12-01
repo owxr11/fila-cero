@@ -281,9 +281,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   NO_SHOW_REQUIRES_CALLED: 'Solo se puede marcar "No se presentó" en un ticket llamado.'
 }
 
-function describeError(e: unknown, fallback: string) {
-  if (e instanceof ApiError && e.code && ERROR_MESSAGES[e.code]) {
-    return ERROR_MESSAGES[e.code]
+function describeError(e: unknown, fallback: string): string {
+  if (e instanceof ApiError && e.code) {
+    const known = ERROR_MESSAGES[e.code]
+    if (known) {
+      return known
+    }
   }
   return e instanceof Error ? e.message : fallback
 }
@@ -346,8 +349,9 @@ async function loadCounters() {
   try {
     counters.value = await request<Counter[]>('/counters', { auth: true, query: { active: 'true' } })
 
-    if (!counters.value.some((counter) => counter.id === selectedCounterId.value)) {
-      selectedCounterId.value = counters.value[0]?.id ?? ''
+  if (!counters.value.some((counter) => counter.id === selectedCounterId.value)) {
+      const firstCounter = counters.value[0]
+      selectedCounterId.value = firstCounter ? firstCounter.id : ''
     }
   } catch {
     // Se reintenta en el siguiente ciclo
@@ -496,9 +500,10 @@ onMounted(async () => {
     pending.value = false
     return
   }
-
-  selectedServiceId.value = services.value[0]?.id ?? ''
-  selectedCounterId.value = counters.value[0]?.id ?? ''
+const firstService = services.value[0]
+  const firstCounter = counters.value[0]
+  selectedServiceId.value = firstService ? firstService.id : ''
+  selectedCounterId.value = firstCounter ? firstCounter.id : ''
 
   await Promise.all([loadQueue(), loadCurrentTicket(), loadMine()])
   lastUpdate.value = new Date()

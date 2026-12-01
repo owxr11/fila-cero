@@ -95,9 +95,9 @@ async function load() {
 }
 
 watch(
-  () => [props.ticketId, props.refreshKey],
-  ([newId], [oldId] = []) => {
-    if (newId !== oldId) {
+  () => [props.ticketId, props.refreshKey] as const,
+  ([newId], oldValue) => {
+    if (newId !== oldValue?.[0]) {
       timeline.value = null
     }
     load()
