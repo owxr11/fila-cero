@@ -27,7 +27,10 @@
     "dev:token": "npm run dev:token --workspace=@filacero/api --",
     "seed:users": "npm run seed:users --workspace=@filacero/api",
     "seed:catalog": "npm run seed:catalog --workspace=@filacero/api",
-    "seed:history": "npm run seed:history --workspace=@filacero/api"
+    "seed:history": "npm run seed:history --workspace=@filacero/api",
+    "seed:demo": "npm run seed:demo --workspace=@filacero/api --",
+    "test:concurrency": "npm run test:concurrency --workspace=@filacero/api --",
+    "demo:multiusuario": "npm run demo:multiusuario --workspace=@filacero/api --"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
