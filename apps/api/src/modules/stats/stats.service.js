@@ -59,7 +59,7 @@ export async function getTodayStats({ serviceId } = {}) {
         serviceName,
         tickets,
         counterNames: Object.fromEntries(counters.map((counter) => [counter.id, counter.name])),
-        counterIds: relevantCounters.map((counter) => counter.id),
+        counterIds: relevantCounters.filter((counter) => counter.active).map((counter) => counter.id),
         operatorNames: Object.fromEntries(users.map((user) => [user.id, user.name]))
     })
 }

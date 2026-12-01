@@ -18,3 +18,19 @@ export function buildDayKey(date = new Date()) {
 export function formatTicketCode(prefix, number) {
     return `${prefix}-${String(number).padStart(3, 0)}`
 }
+
+export function visitorCancelError(ticket, clientId) {
+    if (!ticket) {
+        return 'TICKET_NOT_FOUND'
+    }
+
+    if (!ticket.clientId || ticket.clientId !== clientId) {
+        return 'TICKET_NOT_OWNED'
+    }
+
+    if (ticket.status !== 'WAITING') {
+        return 'TICKET_NOT_CANCELLABLE'
+    }
+
+    return null
+}

@@ -19,7 +19,9 @@
         "dev:token": "node scripts/dev-token.js",
         "seed:users": "node scripts/seed-users.js",
         "seed:catalog": "node scripts/seed-catalog.js",
-        "seed:history": "node scripts/seed-demo-history.js"
+        "seed:history": "node scripts/seed-demo-history.js",
+        "seed:demo": "node scripts/seed-demo.js",
+        "demo:multiusuario": "node scripts/demo-multiusuario.js"
     },
     "dependencies": {
         "bcryptjs": "^3.0.3",

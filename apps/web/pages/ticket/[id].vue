@@ -89,6 +89,55 @@
         </p>
       </div>
 
+      <div v-if="ticket.status === 'WAITING'" class="mt-6">
+        <template v-if="confirmingCancel">
+          <p class="text-sm font-medium text-slate-700">
+            ¿Seguro que quieres cancelar el turno {{ ticket.code }}? Perderás tu lugar en la fila.
+          </p>
+          <div class="mt-3 flex justify-center gap-2">
+            <button
+              type="button"
+              class="focus-ring rounded bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              :disabled="cancelling"
+              @click="cancelTicket"
+            >
+              {{ cancelling ? 'Cancelando...' : 'Sí, cancelar' }}
+            </button>
+            <button
+              type="button"
+              class="focus-ring rounded px-4 py-2 font-medium text-slate-700 hover:bg-slate-100"
+              :disabled="cancelling"
+              @click="confirmingCancel = false"
+            >
+              No, conservarlo
+            </button>
+          </div>
+        </template>
+        <button
+          v-else
+          type="button"
+          class="focus-ring rounded border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+          @click="confirmingCancel = true"
+        >
+          Cancelar mi turno
+        </button>
+        <p v-if="cancelError" role="alert" class="mt-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          {{ cancelError }}
+        </p>
+      </div>
+
+      <div v-else-if="ticket.status === 'CANCELLED'" class="mt-6 space-y-3">
+        <p class="text-sm text-slate-600">
+          Este turno ya no está activo.
+        </p>
+        <NuxtLink
+          to="/"
+          class="focus-ring inline-block rounded bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+        >
+          Sacar otro turno
+        </NuxtLink>
+      </div>
+
       <p class="mt-6 text-xs text-slate-400">
         Se actualiza cada 5 segundos
       </p>
@@ -108,7 +157,12 @@ const { request } = useApi()
 // Actualización cada 5 segundos para el visitante
 const REFRESH_MS = 5_000
 
+const ticketsStore = useTicketsStore()
+
 const ticket = ref<TicketStatusView | null>(null)
+const confirmingCancel = ref(false)
+const cancelling = ref(false)
+const cancelError = ref('')
 const pending = ref(true)
 const error = ref('')
 let timer: ReturnType<typeof setInterval> | undefined
@@ -158,6 +212,22 @@ async function loadTicket() {
     error.value = e instanceof Error ? e.message : 'No se pudo consultar tu turno.'
   } finally {
     pending.value = false
+  }
+}
+
+async function cancelTicket() {
+  cancelling.value = true
+  cancelError.value = ''
+
+  try {
+    await ticketsStore.cancelTicket(ticketId.value)
+    confirmingCancel.value = false
+    await loadTicket()
+  } catch (e) {
+    cancelError.value = e instanceof Error ? e.message : 'No se pudo cancelar tu turno.'
+    await loadTicket()
+  } finally {
+    cancelling.value = false
   }
 }
 

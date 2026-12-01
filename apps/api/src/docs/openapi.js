@@ -500,6 +500,36 @@ export const openapi = {
             }
         },
         // queue
+        '/tickets/{id}/cancel': {
+            post: {
+                tags: ['Tickets'],
+                summary: 'El visitante cancela su propio turno (solo si está en espera)',
+                parameters: [
+                    { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+                ],
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                required: ['clientId'],
+                                properties: {
+                                    clientId: { type: 'string', minLength: 8, maxLength: 100, example: 'cliente-12345' }
+                                }
+                            }
+                        }
+                    }
+                },
+                responses: {
+                    200: { description: 'Turno cancelado' },
+                    400: { description: 'Datos inválidos' },
+                    403: { description: 'El turno no se sacó con ese clientId (TICKET_NOT_OWNED)' },
+                    404: { description: 'Ticket no encontrado' },
+                    409: { description: 'El turno ya no está en espera (TICKET_NOT_CANCELLABLE)' }
+                }
+            }
+        },
         '/queue/tickets/{id}': {
             get: {
                 tags: ['Cola'],

@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { db, COLLECTIONS } from '../../config/firebase.js'
-import { ACTIVE_TICKET_STATUSES, buildDayKey, formatTicketCode } from './tickets.utils.js'
+import { ACTIVE_TICKET_STATUSES, buildDayKey, formatTicketCode, visitorCancelError } from './tickets.utils.js'
 
 export async function createTicketTransaction({ serviceId, clientId }) {
     const dayKey = buildDayKey()
@@ -90,4 +90,53 @@ export async function createTicketTransaction({ serviceId, clientId }) {
             }
         }
     }, { maxAttempts: 15 })
+}
+
+export async function cancelTicketByVisitorTransaction({ ticketId, clientId }) {
+    const ticketRef = db.collection(COLLECTIONS.tickets).doc(ticketId)
+    const eventRef = db.collection(COLLECTIONS.serviceEvents).doc()
+
+    return db.runTransaction(async (tx) => {
+        const snapshot = await tx.get(ticketRef)
+        const ticket = snapshot.exists ? snapshot.data() : null
+        const error = visitorCancelError(ticket, clientId)
+
+        if (error) {
+            return { error, status: ticket?.status ?? null }
+        }
+
+        const cancelledAt = new Date()
+
+        tx.update(ticketRef, {
+            status: 'CANCELLED',
+            cancelledAt,
+            cancelledBy: 'VISITOR'
+        })
+
+        tx.set(eventRef, {
+            ticketId,
+            serviceId: ticket.serviceId,
+            type: 'CANCELLED',
+            from: ticket.status,
+            to: 'CANCELLED',
+            reason: 'VISITOR_CANCELLED',
+            counterId: null,
+            operatorId: null,
+            actorId: null,
+            createdAt: FieldValue.serverTimestamp()
+        })
+
+        return {
+            ticket: {
+                id: ticketId,
+                serviceId: ticket.serviceId,
+                serviceName: ticket.serviceName ?? null,
+                number: ticket.number,
+                code: ticket.code,
+                dayKey: ticket.dayKey,
+                status: 'CANCELLED',
+                cancelledAt: cancelledAt.toISOString()
+            }
+        }
+    })
 }
