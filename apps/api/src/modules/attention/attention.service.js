@@ -86,7 +86,12 @@ export async function callNext({ counterId }, auth) {
         // Escrituras
         const calledAt = new Date()
 
-        repository.updateTicket(ticket.id, { status: 'CALLED', counterId, calledAt }, tx)
+        repository.updateTicket(ticket.id, {
+            status: 'CALLED',
+            counterId,
+            operatorId: auth.userId,
+            calledAt
+        }, tx)
         repository.recordEvent({
             ticketId: ticket.id,
             serviceId: ticket.serviceId,
@@ -101,6 +106,7 @@ export async function callNext({ counterId }, auth) {
             ...ticket,
             status: 'CALLED',
             counterId,
+            operatorId: auth.userId,
             calledAt: calledAt.toISOString()
         }
     })
@@ -130,7 +136,11 @@ async function changeStatus(operation, ticketId, { counterId } = {}, auth) {
         // Escrituras
         const at = new Date()
 
-        repository.updateTicket(ticketId, { status: to, [timeField]: at }, tx)
+        repository.updateTicket(ticketId, {
+            status: to,
+            operatorId: auth.userId,
+            [timeField]: at
+        }, tx)
         repository.recordEvent({
             ticketId,
             serviceId: ticket.serviceId,
@@ -144,6 +154,7 @@ async function changeStatus(operation, ticketId, { counterId } = {}, auth) {
         return {
             ...ticket,
             status: to,
+            operatorId: auth.userId,
             [timeField]: at.toISOString()
         }
     })

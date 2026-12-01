@@ -4,11 +4,10 @@ import { buildDayKey, formatTicketCode } from '../src/modules/tickets/tickets.ut
 
 const ORG_ID = 'demo'
 
-// Duraciones de prueba en minutos para generar historial variado y realista
 const SAMPLE_DURATIONS_BY_SERVICE = {
-    A: [4.5, 5.0, 6.0, 4.0, 5.5, 7.0, 6.5, 5.0, 4.5, 6.0], // Promedio ~5.4 min
-    B: [7.0, 8.5, 6.5, 9.0, 7.5, 8.0, 6.0, 7.5, 8.5, 7.5], // Promedio ~7.6 min
-    C: [3.5, 4.0, 3.0, 5.0, 4.5, 3.5, 4.0, 4.5, 3.0, 4.0]  // Promedio ~3.9 min
+    A: [4.5, 5.0, 6.0, 4.0, 5.5, 7.0, 6.5, 5.0, 4.5, 6.0],
+    B: [7.0, 8.5, 6.5, 9.0, 7.5, 8.0, 6.0, 7.5, 8.5, 7.5],
+    C: [3.5, 4.0, 3.0, 5.0, 4.5, 3.5, 4.0, 4.5, 3.0, 4.0]
 }
 
 async function findOrCreateServices() {
@@ -81,10 +80,20 @@ async function findOrCreateCounters(services) {
     return created
 }
 
+async function findOperatorIds() {
+    const snapshot = await db
+        .collection(COLLECTIONS.users)
+        .where('role', 'in', ['OPERATOR', 'ADMIN'])
+        .get()
+
+    return snapshot.docs.map((doc) => doc.id)
+}
+
 async function seedHistory() {
     console.log('--- Iniciando seed de historial ficticio para el estimador ---')
     const services = await findOrCreateServices()
     const counters = await findOrCreateCounters(services)
+    const operatorIds = await findOperatorIds()
 
     const dayKey = buildDayKey()
     const now = Date.now()
@@ -98,16 +107,17 @@ async function seedHistory() {
 
         console.log(`Creando ${durations.length} tickets terminados para "${service.name}" (${service.prefix})...`)
 
-        let timelineOffsetMinutes = 120 // Comenzar 2 horas atrás en el tiempo
+        let timelineOffsetMinutes = 120 // Comenzar 2 horas atrás
 
         for (let i = 0; i < durations.length; i++) {
             const durationMinutes = durations[i]
             const counter = supportingCounters[i % supportingCounters.length] ?? defaultCounter
+            const operatorId = operatorIds.length > 0 ? operatorIds[i % operatorIds.length] : null
 
             const finishedTimeMs = now - timelineOffsetMinutes * 60 * 1000
             const startedTimeMs = finishedTimeMs - durationMinutes * 60 * 1000
             const calledTimeMs = startedTimeMs - 1 * 60 * 1000
-            const createdTimeMs = calledTimeMs - 8 * 60 * 1000
+            const createdTimeMs = calledTimeMs - (5 + (i % 6)) * 60 * 1000
 
             timelineOffsetMinutes -= durationMinutes + 2 // Avanzar tiempo hacia el presente
 
@@ -124,6 +134,7 @@ async function seedHistory() {
                 status: 'DONE',
                 counterId: counter.id,
                 counterName: counter.name,
+                operatorId,
                 durationMinutes,
                 createdAt: Timestamp.fromMillis(createdTimeMs),
                 calledAt: Timestamp.fromMillis(calledTimeMs),
@@ -137,6 +148,7 @@ async function seedHistory() {
                 serviceId: service.id,
                 type: 'FINISHED',
                 counterId: counter.id,
+                operatorId,
                 durationMinutes,
                 createdAt: Timestamp.fromMillis(finishedTimeMs)
             })

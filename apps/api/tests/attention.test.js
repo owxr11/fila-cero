@@ -150,7 +150,7 @@ describe('POST /attention/call-next', () => {
         expect(repository.findFirstWaitingByService).toHaveBeenCalledWith(counter.serviceIds, expect.any(String), {})
         expect(repository.updateTicket).toHaveBeenCalledWith(
             'ticket-2',
-            { status: 'CALLED', counterId: 'counter-1', calledAt: expect.any(Date) },
+            { status: 'CALLED', counterId: 'counter-1', operatorId: 'user-1', calledAt: expect.any(Date) },
             {}
         )
         expect(repository.recordEvent).toHaveBeenCalledWith(
@@ -232,7 +232,7 @@ describe('cambios de estado de un ticket', () => {
         expect(response.body.data[timeField]).toEqual(expect.any(String))
         expect(repository.updateTicket).toHaveBeenCalledWith(
             'ticket-1',
-            { status: to, [timeField]: expect.any(Date) },
+            { status: to, operatorId: 'user-1', [timeField]: expect.any(Date) },
             {}
         )
         expect(repository.recordEvent).toHaveBeenCalledWith(

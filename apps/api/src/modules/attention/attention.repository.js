@@ -19,6 +19,7 @@ function toTicket(snapshot) {
         dayKey: data.dayKey,
         status: data.status,
         counterId: data.counterId ?? null,
+        operatorId: data.operatorId ?? null,
         createdAt: toDate(data.createdAt),
         calledAt: toDate(data.calledAt),
         startedAt: toDate(data.startedAt),
