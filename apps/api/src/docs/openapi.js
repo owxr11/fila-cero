@@ -78,10 +78,28 @@ export const openapi = {
                     active: { type: 'boolean' }
                 }
             },
+            WaitEstimate: {
+                type: 'object',
+                 description: 'Estimación final (R3): un rango aproximado en lugar de un número exacto',
+                properties: {
+                    status: { type: 'string', enum: ['OK', 'NO_WAIT', 'NO_OPEN_COUNTERS'], description: 'OK: hay rango. NO_WAIT: nadie delante. NO_OPEN_COUNTERS: ningún módulo abierto atiende el servicio' },
+                    estimatedMinutes: { type: 'integer', nullable: true, example: 12, description: 'Centro del cálculo (null si no hay módulos abiertos)' },
+                    minMinutes: { type: 'integer', nullable: true, example: 10, description: 'Extremo bajo del rango (de 5 en 5)' },
+                    maxMinutes: { type: 'integer', nullable: true, example: 15, description: 'Extremo alto del rango (de 5 en 5)' },
+                    rangeText: { type: 'string', example: 'entre 10 y 15 minutos (aproximado)' },
+                    isDefault: { type: 'boolean', description: 'true si no hubo atenciones recientes válidas y se usaron 5 min por persona' },
+                    ticketsSampled: { type: 'integer', example: 12, description: 'Atenciones recientes válidas usadas (máximo 20, últimas 2 horas)' },
+                    discardedOld: { type: 'integer', example: 0, description: 'Atenciones descartadas por tener más de 2 horas' },
+                    discardedExtreme: { type: 'integer', example: 1, description: 'Atenciones descartadas por durar menos de 30 segundos o más de 1 hora' },
+                    averageDurationMinutes: { type: 'number', example: 6.2 },
+                    openCounters: { type: 'integer', example: 2, description: 'Módulos abiertos (activos y no pausados) que atienden el servicio' }
+                }
+            },
             // TicketStatus
             TicketStatusView: {
                 type: 'object',
                 properties: {
+                    estimate: { $ref: '#/components/schemas/WaitEstimate' },
                     id: { type: 'string' },
                     code: { type: 'string', example: 'A-007' },
                     serviceName: { type: 'string', example: 'Caja' },
@@ -98,12 +116,15 @@ export const openapi = {
             QueueView: {
                 type: 'object',
                 properties: {
+                    estimate: { $ref: '#/components/schemas/WaitEstimate' },
                     serviceId: { type: 'string' },
                     dayKey: { type: 'string', example: '2026-11-19' },
                     current: {
                         type: 'object',
                         nullable: true,
                         properties: {
+                            calledAt: { type: 'string', format: 'date-time', nullable: true, description: 'Hora en que se llamó al turno' },
+                            recalledAt: { type: 'string', format: 'date-time', nullable: true, description: 'Hora de la última re-llamada' },
                             id: { type: 'string' },
                             code: { type: 'string', example: 'A-006' },
                             counterId: { type: 'string', nullable: true },

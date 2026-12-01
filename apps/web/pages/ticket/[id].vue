@@ -44,8 +44,88 @@
           Eres el siguiente
         </p>
 
+        <div
+          v-if="showNearAlert"
+          role="status"
+          aria-live="polite"
+          class="mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-left"
+        >
+          <p class="text-base font-bold text-amber-950">
+            {{ nearAlertTitle }}
+          </p>
+          <p class="mt-1 text-sm text-amber-900">
+            Ve acercándote al módulo y mantén esta pantalla abierta.
+          </p>
+        </div>
+
+        <!-- código nuevo -->
+        <div v-if="ticket.estimate" class="mt-5 rounded-xl border border-slate-100 bg-slate-50 p-4">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Tiempo estimado de espera
+          </p>
+          <p class="mt-1 text-2xl font-bold text-slate-900">
+            {{ estimateText }}
+          </p>
+          <p class="mt-1 text-xs text-slate-500">
+            {{ estimateNote }}
+          </p>
+
+          <button
+            type="button"
+            class="focus-ring mt-3 min-h-11 w-full rounded-lg border border-teal-300 bg-white px-4 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+            :aria-expanded="showHowItWorks"
+            aria-controls="how-it-works"
+            @click="showHowItWorks = !showHowItWorks"
+          >
+            {{ showHowItWorks ? 'Ocultar explicación' : '¿Cómo se calcula?' }}
+          </button>
+
+          <div
+            v-if="showHowItWorks"
+            id="how-it-works"
+            class="mt-3 space-y-3 rounded-lg bg-white p-4 text-left text-sm text-slate-700"
+          >
+            <p class="font-semibold text-slate-900">
+              Así calculamos tu espera
+            </p>
+            <ol class="list-decimal space-y-1 pl-5">
+              <li>Miramos cuánto tardaron las últimas atenciones de este servicio. Solo usamos las de las últimas 2 horas, hasta un máximo de 20.</li>
+              <li>Ignoramos las atenciones raras: las de menos de 30 segundos y las de más de 1 hora.</li>
+              <li>Sacamos el promedio y lo multiplicamos por las personas que están delante de ti.</li>
+              <li>Lo dividimos entre los módulos que están abiertos. Los módulos en pausa no cuentan.</li>
+              <li>Como cada persona tarda distinto, te damos un rango y no un número exacto.</li>
+            </ol>
+            <p>
+              Si todavía no hay atenciones recientes, usamos 5 minutos por persona y el rango es más amplio.
+            </p>
+
+            <p class="font-semibold text-slate-900">
+              Con tus datos de ahora
+            </p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>Personas delante de ti: {{ ticket.ahead }}</li>
+              <li>Atenciones recientes usadas: {{ ticket.estimate.ticketsSampled }}</li>
+              <li>Módulos abiertos: {{ ticket.estimate.openCounters }}</li>
+            </ul>
+
+            <p class="font-semibold text-slate-900">
+              Lo que suponemos
+            </p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>Los turnos se llaman en orden.</li>
+              <li>Los módulos abiertos atienden a un ritmo parecido al de las últimas atenciones.</li>
+              <li>Nadie pasa antes que tú con prioridad.</li>
+              <li>Ningún módulo se pausa ni se cierra mientras esperas.</li>
+            </ul>
+
+            <p class="text-xs text-slate-500">
+              Es una aproximación, no una promesa.
+            </p>
+          </div>
+        </div>
+
         <!-- Tiempo de espera estimado aproximado -->
-        <div class="mt-5 rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <div v-if="!ticket.estimate" class="mt-5 rounded-xl border border-slate-100 bg-slate-50 p-4">
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Tiempo estimado de espera
           </p>
@@ -244,4 +324,49 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(stopRefresh)
+
+
+const showHowItWorks = ref(false)
+
+// Aviso cuando faltan 2 personas. También se muestra con 1 persona por si entre dos consultas (5 s) se saltó el 2
+const NEAR_ALERT_AHEAD = 2
+
+const showNearAlert = computed(() => {
+  const current = ticket.value
+  return current?.status === 'WAITING' && current.ahead > 0 && current.ahead <= NEAR_ALERT_AHEAD
+})
+
+const nearAlertTitle = computed(() => {
+  const ahead = ticket.value?.ahead ?? 0
+  return ahead === 1 ? '¡Ya casi! Falta 1 persona antes de ti' : `¡Ya casi! Faltan ${ahead} personas antes de ti`
+})
+
+// "entre 10 y 15 minutos (aproximado)" -> "Entre 10 y 15 minutos (aproximado)"
+const estimateText = computed(() => {
+  const text = ticket.value?.estimate?.rangeText ?? ''
+  return text.charAt(0).toUpperCase() + text.slice(1)
+})
+
+const estimateNote = computed(() => {
+  const estimate = ticket.value?.estimate
+  if (!estimate) {
+    return ''
+  }
+  if (estimate.status === 'NO_OPEN_COUNTERS') {
+    return 'Cuando abra un módulo se calculará tu espera'
+  }
+  if (estimate.status === 'NO_WAIT') {
+    return 'No hay personas delante de ti'
+  }
+  return estimate.isDefault
+    ? 'Todavía no hay atenciones recientes: usamos 5 min por persona'
+    : `Basado en las últimas ${estimate.ticketsSampled} atenciones de este servicio`
+})
+
+// Una sola vibración al entrar en la zona de aviso (solo en celulares que lo permiten)
+watch(showNearAlert, (visible) => {
+  if (visible && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate([200, 100, 200])
+  }
+})
 </script>

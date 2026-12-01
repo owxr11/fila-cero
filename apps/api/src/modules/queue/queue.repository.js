@@ -96,6 +96,8 @@ export async function findInProgress(serviceId, dayKey) {
         .get()
 
     return snapshot.docs.map((doc) => ({
+        calledAt: doc.get('calledAt')?.toDate?.().toISOString() ?? null,
+        recalledAt: doc.get('recalledAt')?.toDate?.().toISOString() ?? null,
         id: doc.id,
         code: doc.get('code'),
         number: doc.get('number'),

@@ -115,7 +115,22 @@ export interface TicketStatusView {
   estimatedWaitTimeMinutes?: number
   isDefaultEstimate?: boolean
   ticketsUsed?: number
+  estimate?: WaitEstimate
 }
+
+export interface WaitEstimate {
+  status: 'OK' | 'NO_WAIT' | 'NO_OPEN_COUNTERS'
+  estimatedMinutes: number | null
+  minMinutes: number | null
+  maxMinutes: number | null
+  rangeText: string
+  isDefault: boolean
+  ticketsSampled: number
+  discardedOld: number
+  discardedExtreme: number
+  averageDurationMinutes: number
+  openCounters: number
+ }
 
 export interface QueueView {
   serviceId: string
@@ -128,6 +143,7 @@ export interface QueueView {
   estimatedWaitTimeMinutes?: number
   isDefaultEstimate?: boolean
   ticketsUsed?: number
+  estimate?: WaitEstimate
 }
 
 export interface Organization {

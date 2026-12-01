@@ -1,6 +1,6 @@
 import { AppError } from '../../shared/errors/app-errors.js'
 import { buildDayKey } from '../tickets/tickets.utils.js'
-import { estimateWaitTime } from './queue.estimator.js'
+import { estimateWaitRange, estimateWaitTime } from './queue.estimator.js'
 import * as repository from './queue.repository.js'
 import { calculateAhead } from './queue.utils.js'
 
@@ -18,7 +18,7 @@ export async function getTicketStatus(id) {
     const [waiting, serviceDoc, recentFinished, activeCounters] = await Promise.all([
         repository.findWaiting(ticket.serviceId, ticket.dayKey),
         ticket.serviceName ? null : repository.findServiceById(ticket.serviceId),
-        repository.findRecentFinished(ticket.serviceId, 10),
+        repository.findRecentFinished(ticket.serviceId, 20),
         repository.findActiveCountersByServiceId(ticket.serviceId)
     ])
 
@@ -39,7 +39,14 @@ export async function getTicketStatus(id) {
         recentTickets: recentFinished
     })
 
+    const estimate = estimateWaitRange({
+        ahead,
+        counters: activeCounters,
+        recentTickets: recentFinished
+    })
+
     return {
+        estimate,
         id: ticket.id,
         code: ticket.code,
         serviceName,
@@ -71,7 +78,7 @@ export async function getQueue({ serviceId }) {
     const [waiting, inProgress, recentFinished, activeCounters] = await Promise.all([
         repository.findWaiting(serviceId, dayKey),
         repository.findInProgress(serviceId, dayKey),
-        repository.findRecentFinished(serviceId, 10),
+        repository.findRecentFinished(serviceId, 20),
         repository.findActiveCountersByServiceId(serviceId)
     ])
 
@@ -90,11 +97,20 @@ export async function getQueue({ serviceId }) {
         recentTickets: recentFinished
     })
 
+    const estimate = estimateWaitRange({
+        ahead: waiting.length,
+        counters: activeCounters,
+        recentTickets: recentFinished
+    })
+
     return {
+        estimate,
         serviceId,
         dayKey,
         current: currentTicket
             ? {
+                calledAt: currentTicket.calledAt,
+                recalledAt: currentTicket.recalledAt,
                 id: currentTicket.id,
                 code: currentTicket.code,
                 counterId: currentTicket.counterId,
