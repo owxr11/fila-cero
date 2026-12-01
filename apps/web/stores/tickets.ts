@@ -27,5 +27,13 @@ export const useTicketsStore = defineStore('tickets', () => {
     })
   }
 
-  return { getClientId, issueTicket }
+  function cancelTicket(ticketId: string) {
+    const { request } = useApi()
+    return request<Ticket, { clientId: string }>(`/tickets/${ticketId}/cancel`, {
+      method: 'POST',
+      body: { clientId: getClientId() }
+    })
+  }
+
+  return { getClientId, issueTicket, cancelTicket }
 })
