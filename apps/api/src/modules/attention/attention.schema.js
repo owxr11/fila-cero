@@ -22,8 +22,34 @@ export const ticketActionSchema = z.object({
     })
 })
 
+// Igual que la anterior, más el motivo (solo NO_SHOW: la persona no se presentó)
+export const cancelTicketSchema = z.object({
+    params: z.object({
+        ticketId: idSchema('ticketId')
+    }),
+    body: z.object({
+        counterId: idSchema('counterId').optional(),
+        reason: z.enum(['NO_SHOW'], { error: 'El motivo solo puede ser NO_SHOW' }).optional()
+    })
+})
+
 export const getCounterTicketSchema = z.object({
     params: z.object({
         counterId: idSchema('counterId')
+    })
+})
+
+export const setCounterOpenSchema = z.object({
+    params: z.object({
+        counterId: idSchema('counterId')
+    }),
+    body: z.object({
+        open: z.boolean({ error: 'open debe ser verdadero o falso' })
+    })
+})
+
+export const ticketEventsSchema = z.object({
+    params: z.object({
+        ticketId: idSchema('ticketId')
     })
 })

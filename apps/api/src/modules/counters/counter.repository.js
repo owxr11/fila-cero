@@ -16,6 +16,7 @@ function toCounter(snapshot) {
         name: data.name,
         serviceIds: data.serviceIds ?? [],
         active: data.active,
+        open: data.open ?? true,
         createdAt: toDate(data.createdAt),
         updatedAt: toDate(data.updatedAt)
     }

@@ -17,11 +17,39 @@ router.post('/call-next',
     asyncHandler(controller.callNext)
 )
 
+router.get('/mine',
+    authenticate,
+    authorize('tickets:read'),
+    asyncHandler(controller.mine)
+)
+
+router.get('/counter/:counterId',
+    authenticate,
+    authorize('tickets:read'),
+    validate(schema.getCounterTicketSchema),
+    asyncHandler(controller.getCounterTicket)
+)
+
+// Abrir o pausar el módulo: { open: true | false }
+router.patch('/counter/:counterId',
+    authenticate,
+    authorize('tickets:update'),
+    validate(schema.setCounterOpenSchema),
+    asyncHandler(controller.setCounterOpen)
+)
+
 router.post('/:ticketId/start',
     authenticate,
     authorize('tickets:update'),
     validate(schema.ticketActionSchema),
     asyncHandler(controller.start)
+)
+
+router.post('/:ticketId/recall',
+    authenticate,
+    authorize('tickets:update'),
+    validate(schema.ticketActionSchema),
+    asyncHandler(controller.recall)
 )
 
 router.post('/:ticketId/finish',
@@ -34,15 +62,15 @@ router.post('/:ticketId/finish',
 router.post('/:ticketId/cancel',
     authenticate,
     authorize('tickets:update'),
-    validate(schema.ticketActionSchema),
+    validate(schema.cancelTicketSchema),
     asyncHandler(controller.cancel)
 )
 
-router.get('/counter/:counterId',
+router.get('/:ticketId/events',
     authenticate,
     authorize('tickets:read'),
-    validate(schema.getCounterTicketSchema),
-    asyncHandler(controller.getCounterTicket)
+    validate(schema.ticketEventsSchema),
+    asyncHandler(controller.getTicketEvents)
 )
 
 export default router

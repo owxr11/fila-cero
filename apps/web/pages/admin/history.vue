@@ -150,30 +150,43 @@
               <th class="px-4 py-2 font-medium">Emitido</th>
               <th class="px-4 py-2 text-right font-medium">Espera</th>
               <th class="px-4 py-2 text-right font-medium">Atención</th>
+              <th class="px-4 py-2 font-medium" />
             </tr>
           </thead>
           <tbody>
             <tr v-if="history.loading && history.items.length === 0">
-              <td colspan="7" class="px-4 py-6 text-center text-slate-500">Cargando historial…</td>
+              <td colspan="8" class="px-4 py-6 text-center text-slate-500">Cargando historial…</td>
             </tr>
             <tr v-else-if="history.items.length === 0">
-              <td colspan="7" class="px-4 py-6 text-center text-slate-500">No hay tickets para estos filtros.</td>
+              <td colspan="8" class="px-4 py-6 text-center text-slate-500">No hay tickets para estos filtros.</td>
             </tr>
-            <tr
-              v-for="ticket in history.items"
-              :key="ticket.id"
-              class="border-t border-slate-100"
-            >
-              <td class="px-4 py-2 font-mono font-bold text-slate-900">{{ ticket.code }}</td>
-              <td class="px-4 py-2">{{ ticket.serviceName ?? '—' }}</td>
-              <td class="px-4 py-2">{{ ticket.counterName ?? '—' }}</td>
-              <td class="px-4 py-2">
-                <span :class="statusClass(ticket.status)">{{ statusLabels[ticket.status] }}</span>
-              </td>
-              <td class="px-4 py-2 text-slate-600">{{ formatTime(ticket.createdAt) }}</td>
-              <td class="px-4 py-2 text-right">{{ formatMinutes(ticket.waitMinutes) }}</td>
-              <td class="px-4 py-2 text-right">{{ formatMinutes(ticket.attentionMinutes) }}</td>
-            </tr>
+            <template v-for="ticket in history.items" :key="ticket.id">
+              <tr class="border-t border-slate-100">
+                <td class="px-4 py-2 font-mono font-bold text-slate-900">{{ ticket.code }}</td>
+                <td class="px-4 py-2">{{ ticket.serviceName ?? '—' }}</td>
+                <td class="px-4 py-2">{{ ticket.counterName ?? '—' }}</td>
+                <td class="px-4 py-2">
+                  <span :class="statusClass(ticket.status)">{{ statusLabels[ticket.status] }}</span>
+                </td>
+                <td class="px-4 py-2 text-slate-600">{{ formatTime(ticket.createdAt) }}</td>
+                <td class="px-4 py-2 text-right">{{ formatMinutes(ticket.waitMinutes) }}</td>
+                <td class="px-4 py-2 text-right">{{ formatMinutes(ticket.attentionMinutes) }}</td>
+                <td class="px-4 py-2 text-right">
+                  <button
+                    type="button"
+                    class="focus-ring rounded px-2 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
+                    @click="openTimelineId = openTimelineId === ticket.id ? null : ticket.id"
+                  >
+                    {{ openTimelineId === ticket.id ? 'Ocultar' : 'Bitácora' }}
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="openTimelineId === ticket.id" class="bg-slate-50">
+                <td colspan="8" class="px-4 py-3">
+                  <TicketTimeline :ticket-id="ticket.id" />
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
@@ -190,6 +203,7 @@ definePageMeta({
 
 const history = useHistoryStore()
 const catalog = useCatalogStore()
+const openTimelineId = ref<string | null>(null)
 
 const statusLabels: Record<TicketStatus, string> = {
   WAITING: 'En espera',

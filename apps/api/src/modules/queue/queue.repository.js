@@ -61,7 +61,7 @@ export async function findActiveCountersByServiceId(serviceId) {
     return snapshot.docs
         .filter((doc) => {
             const serviceIds = doc.get('serviceIds')
-            return Array.isArray(serviceIds) && serviceIds.includes(serviceId)
+            return doc.get('open') !== false && Array.isArray(serviceIds) && serviceIds.includes(serviceId)
         })
         .map((doc) => ({
             id: doc.id,

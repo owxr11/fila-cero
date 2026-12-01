@@ -557,7 +557,7 @@ export const openapi = {
                 }
             }
         },
-    
+
         '/queue': {
             get: {
                 tags: ['Cola'],
@@ -609,7 +609,7 @@ export const openapi = {
                     401: { description: 'Autenticación requerida' },
                     403: { description: 'Sin permiso tickets:update' },
                     404: { description: 'Módulo no encontrado o sin tickets en espera (NO_WAITING_TICKETS)' },
-                    409: { description: 'El módulo ya tiene un ticket activo (COUNTER_BUSY) o está desactivado (COUNTER_INACTIVE)' }
+                    409: { description: 'El módulo ya tiene un ticket activo (COUNTER_BUSY) o está desactivado (COUNTER_INACTIVE) o esta pausado (COUNTER_PAUSED)' }
                 }
             }
         },
@@ -675,7 +675,13 @@ export const openapi = {
                     required: false,
                     content: {
                         'application/json': {
-                            schema: { type: 'object', properties: { counterId: { type: 'string' } } }
+                            schema: {
+                                type: 'object',
+                                properties: {
+                                    counterId: { type: 'string' },
+                                    reason: { type: 'string', enum: ['NO_SHOW'], description: 'NO_SHOW: la persona no se presentó (solo con el ticket en CALLED)' }
+                                }
+                            }
                         }
                     }
                 },
@@ -701,6 +707,87 @@ export const openapi = {
                     401: { description: 'Autenticación requerida' },
                     403: { description: 'Sin permiso tickets:read' },
                     404: { description: 'Módulo no encontrado' }
+                }
+            },
+            patch: {
+                tags: ['Atención'],
+                summary: 'Abrir o pausar un módulo. Un módulo en pausa no puede llamar tickets (OPERATOR y ADMIN)',
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { name: 'counterId', in: 'path', required: true, schema: { type: 'string' } }
+                ],
+                requestBody: {
+                    required: true,
+                    content: {
+                        'application/json': {
+                            schema: {
+                                type: 'object',
+                                required: ['open'],
+                                properties: { open: { type: 'boolean' } }
+                            }
+                        }
+                    }
+                },
+                responses: {
+                    200: { description: 'Módulo con su nuevo estado (open)' },
+                    400: { description: 'open faltante o no booleano' },
+                    401: { description: 'Autenticación requerida' },
+                    403: { description: 'Sin permiso tickets:update' },
+                    404: { description: 'Módulo no encontrado' },
+                    409: { description: 'El módulo tiene un ticket activo y no se puede pausar (COUNTER_BUSY)' }
+                }
+            }
+        },
+        '/attention/{ticketId}/recall': {
+            post: {
+                tags: ['Atención'],
+                summary: 'Repetir el llamado de un ticket en CALLED; registra el evento RECALLED (OPERATOR y ADMIN)',
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { name: 'ticketId', in: 'path', required: true, schema: { type: 'string' } }
+                ],
+                requestBody: {
+                    required: false,
+                    content: {
+                        'application/json': {
+                            schema: { type: 'object', properties: { counterId: { type: 'string' } } }
+                        }
+                    }
+                },
+                responses: {
+                    200: { description: 'Ticket con recalledAt y recallCount' },
+                    401: { description: 'Autenticación requerida' },
+                    403: { description: 'Sin permiso tickets:update' },
+                    404: { description: 'Ticket o módulo no encontrado' },
+                    409: { description: 'El ticket no está en CALLED (TICKET_NOT_CALLED)' }
+                }
+            }
+        },
+        '/attention/{ticketId}/events': {
+            get: {
+                tags: ['Atención'],
+                summary: 'Bitácora del ticket: línea de tiempo de sus eventos (OPERATOR y ADMIN)',
+                security: [{ bearerAuth: [] }],
+                parameters: [
+                    { name: 'ticketId', in: 'path', required: true, schema: { type: 'string' } }
+                ],
+                responses: {
+                    200: { description: '{ ticketId, code, status, events: [{ type, from, to, reason, counterName, operatorName, at }] }' },
+                    401: { description: 'Autenticación requerida' },
+                    403: { description: 'Sin permiso tickets:read' },
+                    404: { description: 'Ticket no encontrado' }
+                }
+            }
+        },
+        '/attention/mine': {
+            get: {
+                tags: ['Atención'],
+                summary: 'Tickets que el operador autenticado terminó hoy, con su tiempo promedio de atención (OPERATOR y ADMIN)',
+                security: [{ bearerAuth: [] }],
+                responses: {
+                    200: { description: '{ dayKey, attended, averageAttentionMinutes, tickets }' },
+                    401: { description: 'Autenticación requerida' },
+                    403: { description: 'Sin permiso tickets:read' }
                 }
             }
         },

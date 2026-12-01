@@ -1,7 +1,15 @@
 import { AppError } from '../../shared/errors/app-errors.js'
 import { buildDayKey } from '../tickets/tickets.utils.js'
+import * as userRepository from '../users/user.repository.js'
 import * as repository from './attention.repository.js'
-import { canTransition, pickLowestNumber } from './attention.utils.js'
+import {
+    averageAttentionMinutes,
+    buildTimeline,
+    canTransition,
+    minutesBetween,
+    pickLowestNumber,
+    roundOneDecimal
+} from './attention.utils.js'
 
 // Qué estado, evento y hora se guardan en cada operación
 const OPERATIONS = Object.freeze({
@@ -54,6 +62,14 @@ export async function callNext({ counterId }, auth) {
                 statusCode: 409,
                 code: 'COUNTER_INACTIVE',
                 message: 'El módulo está desactivado'
+            })
+        }
+
+        if (counter.open === false) {
+            throw new AppError({
+                statusCode: 409,
+                code: 'COUNTER_PAUSED',
+                message: 'El módulo está en pausa. Ábrelo para llamar tickets'
             })
         }
 
@@ -113,7 +129,7 @@ export async function callNext({ counterId }, auth) {
 }
 
 // Inicia, finaliza o cancela un ticket (misma secuencia: leer, validar, guardar, registrar evento)
-async function changeStatus(operation, ticketId, { counterId } = {}, auth) {
+async function changeStatus(operation, ticketId, { counterId, reason } = {}, auth) {
     const { to, type, timeField } = OPERATIONS[operation]
 
     return repository.runInTransaction(async (tx) => {
@@ -133,13 +149,24 @@ async function changeStatus(operation, ticketId, { counterId } = {}, auth) {
             throw invalidTransition(ticket.status, to)
         }
 
+        // "No se presentó" solo tiene sentido si ya se había llamado a la persona
+        if (reason === 'NO_SHOW' && ticket.status !== 'CALLED') {
+            throw new AppError({
+                statusCode: 409,
+                code: 'NO_SHOW_REQUIRES_CALLED',
+                message: 'Solo se puede marcar "No se presentó" en un ticket llamado',
+                details: { status: ticket.status }
+            })
+        }
+
         // Escrituras
         const at = new Date()
 
         repository.updateTicket(ticketId, {
             status: to,
             operatorId: auth.userId,
-            [timeField]: at
+            [timeField]: at,
+            ...(operation === 'cancel' ? { cancelledBy: 'OPERATOR' } : {})
         }, tx)
         repository.recordEvent({
             ticketId,
@@ -147,6 +174,7 @@ async function changeStatus(operation, ticketId, { counterId } = {}, auth) {
             type,
             from: ticket.status,
             to,
+            reason: reason ?? null,
             counterId: counterId ?? ticket.counterId,
             operatorId: auth.userId
         }, tx)
@@ -172,6 +200,80 @@ export function cancelTicket(ticketId, body, auth) {
     return changeStatus('cancel', ticketId, body, auth)
 }
 
+// Repite el llamado de un ticket que sigue en CALLED y deja el evento RECALLED
+export async function recallTicket(ticketId, { counterId } = {}, auth) {
+    return repository.runInTransaction(async (tx) => {
+        const ticket = await repository.findTicketById(ticketId, tx)
+
+        if (!ticket) {
+            throw ticketNotFound()
+        }
+
+        if (counterId && !(await repository.findCounterById(counterId, tx))) {
+            throw counterNotFound()
+        }
+
+        if (ticket.status !== 'CALLED') {
+            throw new AppError({
+                statusCode: 409,
+                code: 'TICKET_NOT_CALLED',
+                message: 'Solo se puede volver a llamar un ticket que está en estado CALLED',
+                details: { status: ticket.status }
+            })
+        }
+
+        const recalledAt = new Date()
+
+        repository.markRecalled(ticketId, tx)
+        repository.recordEvent({
+            ticketId,
+            serviceId: ticket.serviceId,
+            type: 'RECALLED',
+            from: 'CALLED',
+            to: 'CALLED',
+            counterId: counterId ?? ticket.counterId,
+            operatorId: auth.userId
+        }, tx)
+
+        return {
+            ...ticket,
+            recalledAt: recalledAt.toISOString(),
+            recallCount: (ticket.recallCount ?? 0) + 1
+        }
+    })
+}
+
+// Abre o pausa un módulo. Un módulo en pausa no puede llamar tickets.
+// No se puede pausar mientras tenga un ticket llamado o en atención.
+export async function setCounterOpen(counterId, open) {
+    const dayKey = buildDayKey()
+
+    return repository.runInTransaction(async (tx) => {
+        const counter = await repository.findCounterById(counterId, tx)
+
+        if (!counter) {
+            throw counterNotFound()
+        }
+
+        if (!open) {
+            const active = await repository.findActiveByCounter(counterId, dayKey, tx)
+
+            if (active) {
+                throw new AppError({
+                    statusCode: 409,
+                    code: 'COUNTER_BUSY',
+                    message: 'Termina o cancela el ticket activo antes de pausar el módulo',
+                    details: { ticketId: active.id, code: active.code, status: active.status }
+                })
+            }
+        }
+
+        repository.updateCounter(counterId, { open }, tx)
+
+        return { ...counter, open }
+    })
+}
+
 // Ticket que el módulo está atendiendo (llamado o en atención); null si está libre
 export async function getCounterTicket(counterId) {
     const counter = await repository.findCounterById(counterId)
@@ -181,4 +283,62 @@ export async function getCounterTicket(counterId) {
     }
 
     return repository.findActiveByCounter(counterId, buildDayKey())
+}
+
+// Línea de tiempo del ticket: creado, llamado, vuelto a llamar, iniciado, terminado o cancelado
+export async function getTicketEvents(ticketId) {
+    const ticket = await repository.findTicketById(ticketId)
+
+    if (!ticket) {
+        throw ticketNotFound()
+    }
+
+    const events = buildTimeline(await repository.findEventsByTicket(ticketId))
+
+    const counterIds = [...new Set(events.map((event) => event.counterId).filter(Boolean))]
+    const operatorIds = [...new Set(events.map((event) => event.operatorId).filter(Boolean))]
+
+    const [foundCounters, foundUsers] = await Promise.all([
+        Promise.all(counterIds.map((id) => repository.findCounterById(id))),
+        Promise.all(operatorIds.map((id) => userRepository.findById(id)))
+    ])
+
+    const counterNames = new Map(foundCounters.filter(Boolean).map((counter) => [counter.id, counter.name]))
+    const operatorNames = new Map(foundUsers.filter(Boolean).map((user) => [user.id, user.name]))
+
+    return {
+        ticketId: ticket.id,
+        code: ticket.code,
+        status: ticket.status,
+        events: events.map((event) => ({
+            ...event,
+            counterName: counterNames.get(event.counterId) ?? null,
+            operatorName: operatorNames.get(event.operatorId) ?? null
+        }))
+    }
+}
+
+// Atenciones del día del operador autenticado, con su tiempo promedio
+export async function getMyAttentions(auth) {
+    const dayKey = buildDayKey()
+    const done = await repository.findDoneByOperator(auth.userId, dayKey)
+
+    const tickets = done
+        .map((ticket) => ({
+            id: ticket.id,
+            code: ticket.code,
+            serviceName: ticket.serviceName,
+            counterId: ticket.counterId,
+            startedAt: ticket.startedAt,
+            finishedAt: ticket.finishedAt,
+            attentionMinutes: roundOneDecimal(minutesBetween(ticket.startedAt, ticket.finishedAt))
+        }))
+        .sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''))
+
+    return {
+        dayKey,
+        attended: tickets.length,
+        averageAttentionMinutes: averageAttentionMinutes(done),
+        tickets
+    }
 }

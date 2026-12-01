@@ -70,6 +70,7 @@ export interface Counter {
   name: string
   serviceIds: string[]
   active: boolean
+  open?: boolean
   createdAt?: string | null
   updatedAt?: string | null
 }
@@ -94,6 +95,10 @@ export interface Ticket {
   calledAt?: string | null
   startedAt?: string | null
   finishedAt?: string | null
+  operatorId?: string | null
+  cancelledAt?: string | null
+  recalledAt?: string | null
+  recallCount?: number
 }
 
 export interface TicketStatusView {
@@ -228,4 +233,43 @@ export interface TodayStats {
     label: string
     issued: number
   } | null
+}
+
+export type TicketEventType = 'CREATED' | 'CALLED' | 'RECALLED' | 'STARTED' | 'FINISHED' | 'CANCELLED'
+
+export interface TicketEvent {
+  id: string
+  type: TicketEventType
+  from: TicketStatus | null
+  to: TicketStatus | null
+  reason: string | null
+  counterId: string | null
+  counterName: string | null
+  operatorId: string | null
+  operatorName: string | null
+  at: string | null
+}
+
+export interface TicketTimeline {
+  ticketId: string
+  code: string
+  status: TicketStatus
+  events: TicketEvent[]
+}
+
+export interface MyAttention {
+  id: string
+  code: string
+  serviceName: string | null
+  counterId: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  attentionMinutes: number | null
+}
+
+export interface MyAttentions {
+  dayKey: string
+  attended: number
+  averageAttentionMinutes: number | null
+  tickets: MyAttention[]
 }
