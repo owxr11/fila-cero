@@ -232,7 +232,12 @@ describe('cambios de estado de un ticket', () => {
         expect(response.body.data[timeField]).toEqual(expect.any(String))
         expect(repository.updateTicket).toHaveBeenCalledWith(
             'ticket-1',
-            { status: to, operatorId: 'user-1', [timeField]: expect.any(Date) },
+            {
+                status: to,
+                operatorId: 'user-1',
+                [timeField]: expect.any(Date),
+                ...(to === 'CANCELLED' ? { cancelledBy: 'OPERATOR' } : {})
+            },
             {}
         )
         expect(repository.recordEvent).toHaveBeenCalledWith(
