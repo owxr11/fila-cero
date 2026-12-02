@@ -1,8 +1,9 @@
 [build]
   base = "apps/web"
-  command = "npm run generate"
-  # Se publica la salida real de Nuxt; apps/web/dist es solo un acceso directo y en Windows se queda desactualizado
+  command = "node -e \"for (const d of ['.output', 'dist', 'node_modules/.cache/nuxt']) require('fs').rmSync(d, { recursive: true, force: true })\" && npm run generate"
   publish = "apps/web/.output/public"
 
 [build.environment]
   NODE_VERSION = "24"
+  NITRO_PRESET = "static"
+  NUXT_PUBLIC_API_BASE_URL = "https://filacero-api-wt4q.onrender.com/api/v1"
