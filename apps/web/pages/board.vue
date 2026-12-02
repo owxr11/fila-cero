@@ -1,228 +1,100 @@
 <template>
   <section class="space-y-6">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="font-semibold text-teal-700">
+        <p class="eyebrow">
           Tablero público
         </p>
-        <h1 class="mt-1 text-3xl font-extrabold tracking-tight text-slate-950">
-          Turnos y atención en sala
+        <h1 class="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
+          Turnos en sala
         </h1>
+        <p class="mt-1 text-slate-600">
+          Así se ve la pantalla de la sala de espera. Se actualiza sola cada 5 segundos.
+        </p>
       </div>
-      <div v-if="lastUpdated" class="flex items-center gap-2 self-start rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 border border-emerald-200">
-        <span class="relative flex size-2">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-        </span>
-        <span>En vivo · {{ lastUpdated }}</span>
+      <div class="flex flex-wrap items-center gap-3 sm:justify-end">
+        <div v-if="lastUpdated" class="flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">
+          <span class="relative flex size-2" aria-hidden="true">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-teal-400 opacity-75" />
+            <span class="relative inline-flex size-2 rounded-full bg-teal-500" />
+          </span>
+          <span>En vivo · {{ lastUpdated }}</span>
+        </div>
+        <button
+          type="button"
+          class="focus-ring inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700"
+          @click="enterTvMode"
+        >
+          <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="15" height="10" rx="1.5" />
+            <path d="M7 16.5h6" stroke-linecap="round" />
+          </svg>
+          Pantalla completa (modo TV)
+        </button>
       </div>
     </div>
 
-    <div class="flex justify-end">
-      <button
-        type="button"
-        class="focus-ring rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
-        @click="enterTvMode"
-      >
-        Pantalla completa (modo TV)
-      </button>
-    </div>
-
-    <p v-if="error" role="alert" class="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <p v-if="error" role="alert" class="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-red-800">
       {{ error }}
     </p>
 
-    <p v-if="pending" class="text-slate-600">
-      Cargando tablero...
-    </p>
+    <div v-if="pending" class="skeleton h-[34rem] rounded-3xl" aria-busy="true" aria-label="Cargando tablero" />
 
-    <p v-else-if="!services.length" class="rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-      No hay servicios disponibles por el momento.
-    </p>
-
-    <div v-else class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <article
-        v-for="service in services"
-        :key="service.id"
-        class="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-      >
-        <!-- Encabezado del servicio -->
-        <header class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/75 px-5 py-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">
-              {{ service.name }}
-            </h2>
-            <p class="text-xs text-slate-500">
-              {{ queueOf(service.id)?.waiting.length ?? 0 }} en espera
-            </p>
-          </div>
-          <span class="grid size-10 place-items-center rounded-xl bg-teal-800 font-mono text-lg font-black text-white shadow-sm">
-            {{ service.prefix }}
-          </span>
-        </header>
-
-        <!-- Turno actual en atención -->
-        <div class="px-5 py-6 text-center">
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Turno actual
-          </p>
-          <p class="mt-2 font-mono text-6xl font-black tracking-tight text-teal-700">
-            {{ queueOf(service.id)?.current?.code ?? '—' }}
-          </p>
-          <p
-            v-if="queueOf(service.id)?.current"
-            class="mt-2 inline-block rounded-md bg-teal-50 px-3 py-1 text-sm font-semibold text-teal-900"
-          >
-            {{ queueOf(service.id)?.current?.counterName || (queueOf(service.id)?.current?.counterId ? `Módulo ${queueOf(service.id)?.current?.counterId}` : 'En atención') }}
-          </p>
-          <p v-else class="mt-2 text-xs text-slate-400">
-            Sin llamadas activas
-          </p>
-        </div>
-
-        <!-- Siguientes turnos en espera -->
-        <div class="border-t border-slate-100 bg-slate-50/50 p-5">
-          <div class="flex items-center justify-between">
-             <p class="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Siguientes en fila
-            </p>
-            <span
-              v-if="queueOf(service.id)?.waiting.length && queueOf(service.id)?.estimate"
-              class="text-xs font-medium text-slate-500"
-            >
-              {{ estimateLabel(service.id) }}
-            </span>
-            <span
-              v-if="queueOf(service.id)?.waiting.length && !queueOf(service.id)?.estimate"
-              class="text-xs font-medium text-slate-500"
-            >
-              ≈ {{ queueOf(service.id)?.estimatedMinutes ?? 0 }} min espera
-            </span>
-          </div>
-
-          <div v-if="!queueOf(service.id)?.waiting.length" class="mt-3 text-sm text-slate-400">
-            Nadie en espera actualmente.
-          </div>
-
-          <div v-else class="mt-3 space-y-3">
-            <!-- Primer siguiente turno destacado -->
-            <div class="flex items-center justify-between rounded-lg bg-teal-50/80 px-3 py-2 border border-teal-100">
-              <span class="text-xs font-semibold text-teal-900">Siguiente a pasar:</span>
-              <span class="font-mono text-base font-black text-teal-800">
-                {{ queueOf(service.id)?.waiting[0]?.code }}
-              </span>
-            </div>
-
-            <!-- Resto de los que siguen -->
-            <div v-if="(queueOf(service.id)?.waiting.length ?? 0) > 1">
-              <p class="mb-1 text-xs text-slate-400">Próximos turnos:</p>
-              <ul class="flex flex-wrap gap-1.5">
-                <li
-                  v-for="item in queueOf(service.id)?.waiting.slice(1, 7)"
-                  :key="item.id"
-                  class="rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-semibold text-slate-700"
-                >
-                  {{ item.code }}
-                </li>
-                <li
-                  v-if="(queueOf(service.id)?.waiting.length ?? 0) > 7"
-                  class="grid place-items-center rounded-md bg-slate-200 px-2 py-1 text-xs font-semibold text-slate-600"
-                >
-                  +{{ (queueOf(service.id)?.waiting.length ?? 0) - 7 }} más
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </article>
+    <div
+      v-else-if="!services.length"
+      class="rounded-3xl border-2 border-dashed border-slate-300 bg-white/70 px-6 py-12 text-center"
+    >
+      <p class="text-lg font-semibold text-slate-800">
+        Por ahora no hay servicios disponibles
+      </p>
     </div>
 
-    <footer class="flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-400">
-      <p>Actualización automática cada 5 segundos</p>
-      <p v-if="lastUpdated">Último refresco: {{ lastUpdated }}</p>
-    </footer>
+    <BoardScreen
+      v-else
+      class="animate-rise"
+      :services="services"
+      :queues="queues"
+      :last-call="lastCall"
+      :recent-calls="recentCalls"
+      :call-flash="callFlash"
+    />
 
     <Teleport to="body">
       <div
         v-if="tvMode"
-        class="fixed inset-0 z-50 flex flex-col gap-6 overflow-auto bg-slate-950 p-6 text-white sm:p-10"
+        class="fixed inset-0 z-[var(--z-overlay)] bg-white"
         role="region"
         aria-label="Tablero en pantalla completa"
       >
-        <header class="flex items-center justify-between gap-4">
-          <p class="text-2xl font-bold tracking-wide text-teal-300 sm:text-4xl">
-            FilaCero · Turnos
-          </p>
-          <div class="flex items-center gap-3 text-base">
-            <span v-if="lastUpdated" class="hidden text-slate-400 sm:inline">En vivo · {{ lastUpdated }}</span>
-            <button
-              type="button"
-              class="focus-ring rounded-lg bg-slate-800 px-4 py-2 font-semibold hover:bg-slate-700"
-              :aria-pressed="soundOn"
-              @click="soundOn = !soundOn"
-            >
-              {{ soundOn ? 'Sonido activado' : 'Sonido apagado' }}
-            </button>
-            <button
-              type="button"
-              class="focus-ring rounded-lg bg-slate-800 px-4 py-2 font-semibold hover:bg-slate-700"
-              @click="exitTvMode"
-            >
-              Salir
-            </button>
-          </div>
-        </header>
+        <BoardScreen
+          fullscreen
+          :services="services"
+          :queues="queues"
+          :last-call="lastCall"
+          :recent-calls="recentCalls"
+          :call-flash="callFlash"
+        />
 
-        <!-- Último turno llamado (parpadea unos segundos cuando llaman a alguien) -->
-        <div
-          class="flex flex-1 flex-col items-center justify-center rounded-3xl border-4 px-6 py-8 text-center"
-          :class="callFlash ? 'animate-pulse border-amber-300 bg-amber-400 text-slate-950' : 'border-teal-500 bg-teal-900/40'"
-          role="status"
-          aria-live="assertive"
-        >
-          <p class="text-2xl font-semibold uppercase tracking-widest sm:text-4xl">
-            Último turno llamado
-          </p>
-          <template v-if="lastCall">
-            <p class="font-mono font-black leading-none" style="font-size: clamp(6rem, 22vw, 20rem)">
-              {{ lastCall.code }}
-            </p>
-            <p class="mt-4 text-4xl font-bold sm:text-6xl">
-              {{ lastCall.counterName }}
-            </p>
-            <p class="mt-2 text-xl opacity-80 sm:text-3xl">
-              {{ lastCall.serviceName }}
-            </p>
-          </template>
-          <p v-else class="mt-6 text-3xl opacity-70 sm:text-5xl">
-            Aún no hay llamadas
-          </p>
-        </div>
-
-        <!-- Turno actual y siguiente de cada servicio -->
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <article v-for="service in services" :key="service.id" class="rounded-2xl bg-slate-900 p-5 text-center">
-            <p class="text-xl font-bold text-slate-300 sm:text-2xl">
-              {{ service.name }}
-            </p>
-            <p class="mt-2 font-mono text-6xl font-black text-teal-300 sm:text-7xl">
-              {{ queueOf(service.id)?.current?.code ?? '—' }}
-            </p>
-            <p class="mt-1 text-lg text-slate-400">
-              {{ queueOf(service.id)?.current?.counterName ?? 'Sin llamadas' }}
-            </p>
-            <p class="mt-3 text-xl text-slate-300">
-              Siguiente: <span class="font-mono font-bold text-white">{{ queueOf(service.id)?.waiting[0]?.code ?? '—' }}</span>
-            </p>
-            <p class="text-base text-slate-400">
-              {{ queueOf(service.id)?.waiting.length ?? 0 }} en espera
-              <span v-if="queueOf(service.id)?.waiting.length && queueOf(service.id)?.estimate"> · {{ estimateLabel(service.id) }}</span>
-            </p>
-          </article>
+        <!-- Controles discretos: se ven al pasar el cursor por la esquina -->
+        <div class="absolute right-4 top-4 flex gap-2 opacity-30 transition-opacity hover:opacity-100 focus-within:opacity-100">
+          <button
+            type="button"
+            class="focus-ring rounded-full bg-white px-4 py-2 font-semibold text-teal-800 shadow-md ring-1 ring-teal-100 hover:bg-teal-50"
+            :aria-pressed="soundOn"
+            @click="soundOn = !soundOn"
+          >
+            {{ soundOn ? 'Sonido activado' : 'Sonido apagado' }}
+          </button>
+          <button
+            type="button"
+            class="focus-ring rounded-full bg-teal-600 px-4 py-2 font-semibold text-white shadow-md hover:bg-teal-700"
+            @click="exitTvMode"
+          >
+            Salir
+          </button>
         </div>
       </div>
     </Teleport>
-
   </section>
 </template>
 
@@ -304,22 +176,15 @@ const tvMode = ref(false)
 const soundOn = ref(true)
 const callFlash = ref(false)
 const lastCall = ref<LastCall | null>(null)
+// Últimos turnos llamados, para la tabla de la pantalla (el más reciente primero)
+const recentCalls = ref<LastCall[]>([])
+const RECENT_LIMIT = 6
 
 const seenCalls = new Set<string>()
 let baselineReady = false
 let flashTimer: ReturnType<typeof setTimeout> | undefined
 let audioContext: AudioContext | undefined
 let wakeLock: WakeLockSentinel | null = null
-
-function estimateLabel(serviceId: string): string {
-  const estimate = queueOf(serviceId)?.estimate
-
-  if (!estimate) {
-    return ''
-  }
-
-  return estimate.status === 'OK' ? `Espera: ${estimate.rangeText}` : estimate.rangeText
-}
 
 // Momento en que se llamó (o se volvió a llamar) al turno
 function notifiedAtOf(current: CalledCurrent): number {
@@ -396,6 +261,9 @@ function detectCalls() {
 
     if (!seenCalls.has(key)) {
       seenCalls.add(key)
+      recentCalls.value = [call, ...recentCalls.value.filter((item) => item.code !== call.code)]
+        .sort((a, b) => b.notifiedAt - a.notifiedAt)
+        .slice(0, RECENT_LIMIT)
       hasNewCall = hasNewCall || baselineReady
     }
   }
