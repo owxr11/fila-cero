@@ -1,10 +1,10 @@
 <template>
   <section class="space-y-8">
     <div>
-      <p class="font-semibold text-teal-700">
+      <p class="eyebrow">
         Administración
       </p>
-      <h1 class="mt-2 text-3xl font-bold text-slate-950">
+      <h1 class="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
         Establecimiento
       </h1>
       <p class="mt-2 text-slate-600">
@@ -103,21 +103,9 @@
         <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
           Vista previa
         </h2>
-        <div class="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3">
-          <p class="text-lg font-bold text-teal-900">
-            {{ form.name || 'Nombre del establecimiento' }}
-          </p>
-          <p v-if="form.message" class="mt-1 text-teal-800">
-            {{ form.message }}
-          </p>
-          <p
-            v-if="form.schedule || form.address"
-            class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-teal-700"
-          >
-            <span v-if="form.schedule">Horario: {{ form.schedule }}</span>
-            <span v-if="form.address">{{ form.address }}</span>
-          </p>
-        </div>
+        <OrganizationBanner
+          :preview="{ name: form.name || 'Nombre del establecimiento', message: form.message, schedule: form.schedule, address: form.address }"
+        />
       </div>
     </div>
   </section>
