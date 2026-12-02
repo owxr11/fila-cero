@@ -1,10 +1,10 @@
 <template>
   <section class="space-y-4">
     <div>
-      <p class="font-semibold text-teal-700">
+      <p class="eyebrow">
         Operador
       </p>
-      <h1 class="mt-2 text-3xl font-bold text-slate-950">
+      <h1 class="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
         Panel de operador
       </h1>
     </div>
@@ -99,7 +99,7 @@
             </button>
             <button
               type="button"
-              :class="[btn, 'bg-slate-900 text-white hover:bg-slate-700']"
+              :class="[btn, 'bg-teal-800 text-white hover:bg-teal-900']"
               :disabled="!canStart"
               @click="startCurrent"
             >
@@ -107,7 +107,7 @@
             </button>
             <button
               type="button"
-              :class="[btn, 'bg-slate-900 text-white hover:bg-slate-700']"
+              :class="[btn, 'bg-teal-800 text-white hover:bg-teal-900']"
               :disabled="!canFinish"
               @click="finishCurrent"
             >
@@ -263,7 +263,7 @@ const MESSAGE_MS = 10_000
 type AttentionTicket = Pick<Ticket, 'id' | 'code' | 'number' | 'serviceId' | 'status' | 'counterId' | 'recallCount'>
 
 // Clases comunes de los botones (grandes, para usarlos bien en tablet)
-const btn = 'focus-ring min-h-12 touch-manipulation rounded px-3 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50'
+const btn = 'focus-ring min-h-12 touch-manipulation rounded-lg px-3 py-2 font-semibold shadow-xs disabled:cursor-not-allowed disabled:border-slate-200! disabled:bg-slate-100! disabled:text-slate-400! disabled:shadow-none'
 
 const statusLabel: Record<string, string> = {
   CALLED: 'Llamado',

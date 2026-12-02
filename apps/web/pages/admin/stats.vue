@@ -2,10 +2,10 @@
   <section class="space-y-8">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="font-semibold text-teal-700">
+        <p class="eyebrow">
           Administración
         </p>
-        <h1 class="mt-2 text-3xl font-bold text-slate-950">
+        <h1 class="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
           Indicadores de atención
         </h1>
         <p class="mt-2 text-slate-600">

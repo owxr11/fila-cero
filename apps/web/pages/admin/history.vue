@@ -1,10 +1,10 @@
 <template>
   <section class="space-y-8">
     <div>
-      <p class="font-semibold text-teal-700">
+      <p class="eyebrow">
         Operación
       </p>
-      <h1 class="mt-2 text-3xl font-bold text-slate-950">
+      <h1 class="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
         Historial de atención
       </h1>
       <p class="mt-2 text-slate-600">
@@ -234,7 +234,7 @@ function statusClass(status: TicketStatus) {
   const colors: Record<TicketStatus, string> = {
     WAITING: 'bg-amber-100 text-amber-800',
     CALLED: 'bg-sky-100 text-sky-800',
-    IN_SERVICE: 'bg-indigo-100 text-indigo-800',
+    IN_SERVICE: 'bg-sky-100 text-sky-800',
     DONE: 'bg-teal-100 text-teal-800',
     CANCELLED: 'bg-slate-100 text-slate-500'
   }

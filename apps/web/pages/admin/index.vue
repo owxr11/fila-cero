@@ -1,10 +1,10 @@
 <template>
   <section class="space-y-8">
     <div>
-      <p class="font-semibold text-teal-700">
+      <p class="eyebrow">
         Administración
       </p>
-      <h1 class="mt-2 text-3xl font-bold text-slate-950">
+      <h1 class="mt-3 text-3xl font-bold text-slate-950 sm:text-4xl">
         Servicios y módulos
       </h1>
       <p class="mt-2 text-slate-600">
@@ -57,7 +57,7 @@
                 :class="{ 'bg-teal-50': serviceForm.id === service.id }"
               >
                 <td class="px-4 py-2">
-                  <span class="grid size-8 place-items-center rounded bg-slate-900 font-bold text-white">
+                  <span class="grid size-8 place-items-center rounded-lg bg-teal-50 font-bold text-teal-700">
                     {{ service.prefix }}
                   </span>
                 </td>
