@@ -1,28 +1,43 @@
 <template>
-  <section class="space-y-4">
-    <div>
-      <p class="font-semibold text-teal-700">
-        Mi turno
-      </p>
-      <h1 class="mt-2 text-3xl font-bold text-slate-950">
-        Estado de tu turno
-      </h1>
+  <section class="mx-auto max-w-md space-y-6">
+    <div class="flex items-center justify-between gap-3">
+      <NuxtLink to="/" class="inline-flex items-center gap-1.5 rounded-lg py-1 text-sm font-medium text-slate-500 hover:text-slate-900">
+        <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.61l3.22 3.22a.75.75 0 1 1-1.06 1.06l-4.5-4.5a.75.75 0 0 1 0-1.06l4.5-4.5a.75.75 0 0 1 1.06 1.06L5.61 9.25h10.64A.75.75 0 0 1 17 10Z" clip-rule="evenodd" />
+        </svg>
+        Inicio
+      </NuxtLink>
+      <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-xs font-medium text-slate-600">
+        <span class="relative flex size-2" aria-hidden="true">
+          <span class="absolute inline-flex size-full animate-ping rounded-full bg-teal-400 opacity-60" />
+          <span class="relative inline-flex size-2 rounded-full bg-teal-500" />
+        </span>
+        Mi turno en vivo
+      </span>
     </div>
+
+    <h1 class="sr-only">
+      Estado de tu turno
+    </h1>
 
     <p v-if="error" role="alert" class="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       {{ error }}
     </p>
 
-    <p v-if="pending" class="text-slate-600">
-      Cargando tu turno...
-    </p>
+    <div v-if="pending" class="space-y-3" aria-busy="true" aria-label="Cargando tu turno">
+      <div class="skeleton h-56 rounded-3xl" />
+      <div class="skeleton h-28 rounded-3xl" />
+    </div>
 
-    <div v-else-if="ticket" class="mx-auto w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+    <div v-else-if="ticket" class="ticket-shadow animate-rise">
+    <div class="ticket-stub relative rounded-3xl px-6 pb-7 text-center sm:px-8" style="--notch-y: 13rem">
+      <div class="flex h-[13rem] flex-col items-center justify-center">
       <p class="text-sm font-medium text-slate-500">
+
         {{ ticket.serviceName || 'Servicio' }}
       </p>
 
-      <p class="mt-2 font-mono text-7xl font-bold tracking-tight text-slate-950">
+      <p class="mt-1 font-mono text-7xl font-bold tracking-tight text-slate-950 sm:text-8xl">
         {{ ticket.code }}
       </p>
 
@@ -31,9 +46,11 @@
           {{ statusLabel[ticket.status] }}
         </span>
       </p>
+      </div>
+      <div class="perforation absolute inset-x-6 top-[13rem]" aria-hidden="true" />
 
       <!-- Turno en espera (WAITING) -->
-      <div v-if="ticket.status === 'WAITING'" class="mt-6 border-t border-slate-100 pt-4">
+      <div v-if="ticket.status === 'WAITING'" class="pt-8">
         <p class="text-sm text-slate-500">
           Personas delante de ti
         </p>
@@ -218,9 +235,14 @@
         </NuxtLink>
       </div>
 
-      <p class="mt-6 text-xs text-slate-400">
+      <p class="mt-7 text-xs text-slate-400">
+
         Se actualiza cada 5 segundos
+
       </p>
+
+    </div>
+
     </div>
 
   </section>
