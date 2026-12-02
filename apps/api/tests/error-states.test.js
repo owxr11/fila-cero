@@ -70,6 +70,24 @@ describe('estados de error', () => {
         })
         expect(JSON.stringify(response.body)).not.toMatch(/PERMISSION_DENIED|secreta|stack/)
     })
+
+    it('500 sin el código ni los detalles de un error de Firestore', async () => {
+        // Así llega un error de Firestore cuando se agota la cuota: trae code numérico y details
+        const firestoreError = Object.assign(new Error('8 RESOURCE_EXHAUSTED: Quota exceeded.'), {
+            code: 8,
+            details: 'Quota exceeded.'
+        })
+        userRepository.listUsers.mockRejectedValue(firestoreError)
+
+        const response = await request(app).get(`${API}/users`).set('Authorization', admin)
+
+        expect(response.status).toBe(500)
+        expect(response.body.error).toEqual({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: 'Error interno del servidor'
+        })
+        expect(JSON.stringify(response.body)).not.toMatch(/Quota|RESOURCE_EXHAUSTED/)
+    })
 })
 
 describe('cabeceras de seguridad y CORS', () => {

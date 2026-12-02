@@ -28,11 +28,25 @@ export function errorMiddleware(err, req, res, _next) {
         logger.error(context, 'Unhandled application error')
     }
 
+    // En un 500 no se envía nada del error original: un error de Firestore trae su propio code y details
+    if (statusCode >= 500) {
+        return res.status(statusCode).json({
+            success: false,
+            error: {
+                code: 'INTERNAL_SERVER_ERROR',
+                message: 'Error interno del servidor'
+            },
+            meta: {
+                requestId: req.id
+            }
+        })
+    }
+
     return res.status(statusCode).json({
         success: false,
         error: {
-            code: bodyError?.code ?? err.code ?? 'INTERNAL_SERVER_ERROR',
-            message: statusCode >= 500 ? 'Error interno del servidor' : bodyError?.message ?? err.message,
+            code: bodyError?.code ?? err.code,
+            message: bodyError?.message ?? err.message,
             ...(err.details ? { details: err.details } : {})
         },
         meta: {
